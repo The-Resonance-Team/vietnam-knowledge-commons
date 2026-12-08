@@ -4,47 +4,32 @@ on:
   push:
     branches: [main]
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review, converted_to_draft]
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ci-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
-env:
-  PYTHON_VERSION: "3.12"
+permissions:
+  contents: read
+  pull-requests: read
 
 jobs:
   python:
-    name: Python — lint + tests
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
+    uses: The-Resonance-Team/.github/.github/workflows/ci-python.yml@v1
+    with:
+      install-command: uv sync --frozen --extra dev
+      lint-command: uv run ruff check . && uv run ruff format --check .
 
-      - name: Install uv
-        uses: astral-sh/setup-uv@v5
-        with:
-          enable-cache: true
-
-      - name: Set up Python
-        run: uv python install ${{ env.PYTHON_VERSION }}
-
-      - name: Sync
-        run: uv sync --extra dev
-
-      - name: Ruff
-        run: |
-          uv run ruff check .
-          uv run ruff format --check .
-
-      - name: Pytest
-        run: uv run pytest
-
-  # ponytail: lightweight PII/secret tripwire, not a full scanner —
+  # ponytail: lightweight PII/secret tripwire, not a full scanner -
   # catches the two failure modes SECURITY.md cares about most.
   data-safety:
-    name: Data safety — no credentials, no obvious PII in data files
+    name: Data safety - no credentials, no obvious PII in data files
+    if: ${{ github.event_name != 'pull_request' || github.event.pull_request.draft == false }}
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7.0.1
       - name: Scan registry/schemas for secrets + VN ID patterns
         run: |
           ! grep -rInE '(api[_-]?key|secret|token|password|bearer)[[:space:]]*[:=][[:space:]]*[A-Za-z0-9_\-]{16,}' registry schemas

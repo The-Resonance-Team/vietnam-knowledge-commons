@@ -1,0 +1,26 @@
+# Shared CodeQL - public repo, so code scanning is free.
+name: CodeQL
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  schedule:
+    - cron: '23 4 * * 1'
+
+permissions:
+  contents: read
+  security-events: write
+  packages: read
+  actions: read
+
+concurrency:
+  group: codeql-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  analyze:
+    uses: The-Resonance-Team/.github/.github/workflows/security-codeql.yml@v1
+    with:
+      languages: '["python"]'
