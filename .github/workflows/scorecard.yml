@@ -1,0 +1,19 @@
+# Shared OSSF Scorecard - public repo only.
+name: Scorecard
+
+on:
+  schedule:
+    - cron: '41 5 * * 1'
+  push:
+    branches: [main]
+  branch_protection_rule:
+
+permissions:
+  contents: read
+  security-events: write
+  id-token: write
+  actions: read
+
+jobs:
+  analysis:
+    uses: The-Resonance-Team/.github/.github/workflows/security-scorecard.yml@v1

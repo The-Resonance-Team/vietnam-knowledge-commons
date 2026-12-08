@@ -1,0 +1,13 @@
+# Shared dependency review - public repo, so it is free.
+name: Dependency review
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  review:
+    uses: The-Resonance-Team/.github/.github/workflows/security-dependency-review.yml@v1
