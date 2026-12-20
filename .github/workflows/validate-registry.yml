@@ -22,9 +22,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4.4.0
-      - uses: actions/setup-python@v5.6.0
+      - uses: actions/checkout@v7.0.1
+      - uses: astral-sh/setup-uv@v10.4.2
         with:
-          python-version: "3.12"
-      - run: pip install pyyaml jsonschema
-      - run: python scripts/validate_registry.py
+          enable-cache: true
+      - run: uv sync --frozen
+      - run: uv run python scripts/validate_registry.py

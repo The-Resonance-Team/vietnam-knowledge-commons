@@ -20,6 +20,7 @@ jobs:
     with:
       install-command: uv sync --frozen --extra dev
       lint-command: uv run ruff check . && uv run ruff format --check .
+      typecheck-command: uv run mypy src
 
   # ponytail: lightweight PII/secret tripwire, not a full scanner -
   # catches the two failure modes SECURITY.md cares about most.
