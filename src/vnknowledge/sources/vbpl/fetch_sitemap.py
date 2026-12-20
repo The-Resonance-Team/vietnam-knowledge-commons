@@ -18,6 +18,7 @@ import json
 import time
 import xml.etree.ElementTree as ET
 from pathlib import Path
+from typing import Any
 
 from scrapling.fetchers import Fetcher
 
@@ -25,24 +26,21 @@ SITEMAP_INDEX_URL = "https://vbpl.vn/sitemap.xml"
 RATE_LIMIT_DELAY = 1.0
 
 
-def parse_sitemap_index(xml_text: str) -> list[dict]:
+def parse_sitemap_index(xml_text: str) -> list[dict[str, Any]]:
     """Parse sitemap index XML, return list of {url, lastmod}."""
     root = ET.fromstring(xml_text)
     sitemaps = []
     for sm in root.findall(".//{http://www.sitemaps.org/schemas/sitemap/0.9}sitemap"):
         loc = sm.find("{http://www.sitemaps.org/schemas/sitemap/0.9}loc")
         lastmod = sm.find("{http://www.sitemaps.org/schemas/sitemap/0.9}lastmod")
-        if loc is not None and loc.text:
-            sitemaps.append(
-                {
-                    "url": loc.text.strip(),
-                    "lastmod": lastmod.text.strip() if lastmod is not None else None,
-                }
-            )
+        if loc is None or not loc.text:
+            continue
+        lastmod_text = lastmod.text.strip() if lastmod is not None and lastmod.text else None
+        sitemaps.append({"url": loc.text.strip(), "lastmod": lastmod_text})
     return sitemaps
 
 
-def parse_sitemap_urls(xml_text: str) -> list[dict]:
+def parse_sitemap_urls(xml_text: str) -> list[dict[str, Any]]:
     """Parse a sitemap XML, return list of {url, lastmod, changefreq, priority}."""
     root = ET.fromstring(xml_text)
     urls = []
@@ -51,19 +49,25 @@ def parse_sitemap_urls(xml_text: str) -> list[dict]:
         lastmod = url_elem.find("{http://www.sitemaps.org/schemas/sitemap/0.9}lastmod")
         changefreq = url_elem.find("{http://www.sitemaps.org/schemas/sitemap/0.9}changefreq")
         priority = url_elem.find("{http://www.sitemaps.org/schemas/sitemap/0.9}priority")
-        if loc is not None and loc.text:
-            urls.append(
-                {
-                    "url": loc.text.strip(),
-                    "lastmod": lastmod.text.strip() if lastmod is not None else None,
-                    "changefreq": changefreq.text.strip() if changefreq is not None else None,
-                    "priority": float(priority.text) if priority is not None else None,
-                }
-            )
+        if loc is None or not loc.text:
+            continue
+        lastmod_text = lastmod.text.strip() if lastmod is not None and lastmod.text else None
+        changefreq_text = (
+            changefreq.text.strip() if changefreq is not None and changefreq.text else None
+        )
+        priority_value = float(priority.text) if priority is not None and priority.text else None
+        urls.append(
+            {
+                "url": loc.text.strip(),
+                "lastmod": lastmod_text,
+                "changefreq": changefreq_text,
+                "priority": priority_value,
+            }
+        )
     return urls
 
 
-def filter_document_urls(urls: list[dict]) -> list[dict]:
+def filter_document_urls(urls: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """Filter to likely legal document URLs (skip assets, images, etc.)."""
     doc_urls = []
     for entry in urls:
@@ -79,7 +83,7 @@ def filter_document_urls(urls: list[dict]) -> list[dict]:
     return doc_urls
 
 
-def main():
+def main() -> None:
     parser = argparse.ArgumentParser(description="Fetch vbpl.vn sitemap")
     parser.add_argument(
         "--output-dir",

@@ -4,7 +4,7 @@ Phase gate rule: no phase starts until the previous phase's validation is green 
 
 ## Phase 0 — Foundation (current)
 
-Research, data model, source registry, validation CLI, governance. **Done when:** `pnpm run check` and the Python gate are green in CI; 30+ sources registered with provenance and license status; legal-review items enumerated. No crawling.
+Research, data model, source registry, validation CLI, governance. **Done when:** `uv run ruff check . && uv run mypy src && uv run pytest` is green in CI; 30+ sources registered with provenance and license status; legal-review items enumerated. No crawling.
 
 ## First 30 days
 

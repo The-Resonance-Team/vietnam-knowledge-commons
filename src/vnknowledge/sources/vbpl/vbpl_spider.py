@@ -22,8 +22,10 @@ import argparse
 import hashlib
 import json
 import re
+from collections.abc import AsyncGenerator
 from datetime import datetime
 from pathlib import Path
+from typing import Any
 
 from scrapling.fetchers import FetcherSession
 from scrapling.spiders import Request, Response, Spider
@@ -43,22 +45,26 @@ class VBPLSpider(Spider):
     # Robots.txt compliance
     robots_txt_obey = True
 
-    def __init__(self, output_dir: str = "scripts/ingest/output", limit: int = 500, **kwargs):
+    def __init__(
+        self, output_dir: str = "scripts/ingest/output", limit: int = 500, **kwargs: Any
+    ) -> None:
         super().__init__(**kwargs)
         self.output_dir = Path(output_dir)
         self.output_dir.mkdir(parents=True, exist_ok=True)
         self.limit = limit
         self.fetched_count = 0
-        self.records = []
+        self.records: list[dict[str, Any]] = []
 
-    def configure_sessions(self, manager):
+    def configure_sessions(self, manager: Any) -> None:
         """Configure HTTP sessions with polite headers."""
         manager.add(
             "default",
             FetcherSession(impersonate="chrome"),
         )
 
-    async def parse(self, response: Response):
+    async def parse(
+        self, response: Response
+    ) -> AsyncGenerator[dict[str, Any] | Request | None, None]:
         """Parse a vbpl.vn page."""
         url = response.url
 
@@ -74,7 +80,9 @@ class VBPLSpider(Spider):
                     yield Request(loc.text.strip(), callback=self.parse_sitemap)
             return
 
-    async def parse_sitemap(self, response: Response):
+    async def parse_sitemap(
+        self, response: Response
+    ) -> AsyncGenerator[dict[str, Any] | Request | None, None]:
         """Parse a sub-sitemap to extract document URLs."""
         import xml.etree.ElementTree as ET
 
@@ -90,7 +98,9 @@ class VBPLSpider(Spider):
                         return
                     yield Request(page_url, callback=self.parse_document)
 
-    async def parse_document(self, response: Response):
+    async def parse_document(
+        self, response: Response
+    ) -> AsyncGenerator[dict[str, Any] | Request | None, None]:
         """Parse a vbpl.vn document page."""
         if self.fetched_count >= self.limit:
             return
@@ -105,7 +115,10 @@ class VBPLSpider(Spider):
                 self.save_records()
                 print(f"  Progress: {self.fetched_count}/{self.limit} documents fetched")
 
-    def extract_metadata(self, response: Response) -> dict | None:
+        if False:  # pragma: no cover - unreachable yield keeps this an async generator
+            yield None
+
+    def extract_metadata(self, response: Response) -> dict[str, Any] | None:
         """Extract document metadata from vbpl.vn HTML page."""
         url = response.url
 
@@ -182,7 +195,7 @@ class VBPLSpider(Spider):
 
         return record
 
-    def save_records(self):
+    def save_records(self) -> None:
         """Save accumulated records to disk."""
         output_path = self.output_dir / "source_records.json"
 
@@ -201,12 +214,12 @@ class VBPLSpider(Spider):
         )
         print(f"  Saved {len(all_records)} total records ({len(new_records)} new)")
 
-    async def on_close(self):
+    async def on_close(self) -> None:
         """Save records when spider closes."""
         self.save_records()
 
 
-def main():
+def main() -> None:
     parser = argparse.ArgumentParser(description="VBPL.vn ingestion spider")
     parser.add_argument("--limit", type=int, default=500, help="Max pages to fetch (default: 500)")
     parser.add_argument("--output-dir", default="scripts/ingest/output", help="Output directory")

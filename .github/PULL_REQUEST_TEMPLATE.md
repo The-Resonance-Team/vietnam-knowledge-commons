@@ -4,9 +4,11 @@
 
 ## Checklist
 
-- [ ] Schema validation passes (`pnpm vnkc validate-record --all examples`)
-- [ ] Registry validation passes (`pnpm vnkc validate-sources`)
-- [ ] Tests pass
+- [ ] Lint + format pass (`uv run ruff check . && uv run ruff format --check .`)
+- [ ] Types pass (`uv run mypy src`)
+- [ ] Registry validation passes (`uv run python scripts/validate_registry.py`)
+- [ ] Dataset validation passes (`uv run python scripts/validate_datasets.py`)
+- [ ] Tests pass (`uv run pytest`)
 - [ ] Vietnamese diacritics are correct
 - [ ] No placeholder values (`"unknown"`, `""`, sentinel dates)
 - [ ] Provenance metadata included where applicable

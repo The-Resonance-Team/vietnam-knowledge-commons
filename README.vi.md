@@ -21,14 +21,16 @@ Câu hỏi về pháp luật hiện hành được trả lời bằng **truy h�
 ## Bắt đầu nhanh
 
 ```bash
-pnpm install
-pnpm run check          # prettier + typecheck + ranh giới module + tests + kiểm định registry/ví dụ
+uv sync --extra dev                    # cài SDK + công cụ phát triển
+uv run ruff check . && uv run ruff format --check .
+uv run mypy src
+uv run pytest
 
-pnpm vnkc validate-sources              # kiểm định registry/sources.yaml
-pnpm vnkc validate-record --all examples
-pnpm vnkc report-sources                # báo cáo tầng / giấy phép / độ tin cậy
+uv run python scripts/validate_registry.py    # registry YAML so với schemas/
+uv run python scripts/validate_datasets.py    # bộ dữ liệu đã phát hành so với schemas/
 
-cd packages/sdk-python && uv sync && uv run pytest && uv run ruff check .
+uv run vnkc mcp serve                 # MCP server tìm kiếm qua stdio (cần bản phát hành)
+uv build                              # sdist + wheel
 ```
 
 ## Nguyên tắc nền tảng

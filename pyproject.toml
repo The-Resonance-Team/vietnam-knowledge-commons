@@ -33,6 +33,14 @@ dev = [
     "mypy>=1.10",
     "types-jsonschema>=4.26.0.20260518",
 ]
+# Legacy vbpl.vn crawler modules (sources/vbpl/fetch_sitemap.py, vbpl_spider.py).
+# Optional so the SDK and the current httpx-based pipeline don't pull it in.
+scrape = ["scrapling>=0.5.4"]
+
+[project.urls]
+Homepage = "https://github.com/The-Resonance-Team/vietnam-knowledge-commons"
+Repository = "https://github.com/The-Resonance-Team/vietnam-knowledge-commons"
+Issues = "https://github.com/The-Resonance-Team/vietnam-knowledge-commons/issues"
 
 [project.scripts]
 vnkc = "vnknowledge.cli:main"
@@ -48,5 +56,17 @@ select = ["E", "F", "I", "N", "UP"]
 python_version = "3.11"
 strict = true
 
+# Scrapling ships no type information; the legacy crawler modules are typed
+# against it best-effort rather than fully.
+[[tool.mypy.overrides]]
+module = ["scrapling", "scrapling.*"]
+ignore_missing_imports = true
+
+# Scrapling is an optional extra: when it isn't installed, Spider is Any.
+[[tool.mypy.overrides]]
+module = ["vnknowledge.sources.vbpl.vbpl_spider"]
+disallow_subclassing_any = false
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+filterwarnings = ["error"]
