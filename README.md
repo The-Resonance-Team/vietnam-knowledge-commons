@@ -22,28 +22,29 @@ A current-law question is answered through **versioned retrieval with citations*
 
 ```
 schemas/            JSON Schemas (draft 2020-12) — the single source of truth (ADR-0002)
-registry/           sources.yaml — 36 tiered, license-audited candidate sources
-examples/           Schema-valid example records
+registry/           controlled vocabularies + tiered, license-audited source entries
+datasets/           released, versioned datasets (legal-corpus v0.1.0 / v0.2.0)
 docs/               vision, architecture, data-model, research/, decisions/ (ADRs)
-dataset-cards/      Dataset card template for releases
-packages/
-  schemas/          @vnkc/schemas — Ajv validators over /schemas (TypeScript)
-  sdk/              @vnkc/sdk — registry loading, validation, reporting (TypeScript)
-  cli/              vnkc — the Phase 0 CLI
-  sdk-python/       vnkc — the same API in Python (uv)
+configs/            quality, deduplication, release and storage configuration
+pipelines/          per-dataset ingest / normalize / publish definitions
+scripts/            standalone validation scripts
+src/vnknowledge/    the SDK + CLI (uv)
+tests/              unit and schema tests
 ```
 
 ## Quickstart
 
 ```bash
-pnpm install
-pnpm run check        # prettier + typecheck + module boundaries + tests + registry/example validation
+uv sync --extra dev                   # install the SDK + dev tools
+uv run ruff check . && uv run ruff format --check .
+uv run mypy src
+uv run pytest
 
-pnpm vnkc validate-sources            # validate registry/sources.yaml
-pnpm vnkc validate-record --all examples
-pnpm vnkc report-sources              # tier / license / confidence audit
+uv run python scripts/validate_registry.py    # registry YAML against schemas/
+uv run python scripts/validate_datasets.py    # released datasets against schemas/
 
-cd packages/sdk-python && uv sync && uv run pytest && uv run ruff check .
+uv run vnkc mcp serve                # MCP search server over stdio (needs a release)
+uv build                             # sdist + wheel
 ```
 
 ## Ground rules (enforced in CI where possible)

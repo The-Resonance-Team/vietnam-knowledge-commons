@@ -15,14 +15,15 @@ about redistribution.
 ## Commands
 
 ```bash
-pnpm install && pnpm run check   # prettier + typecheck + boundaries + tests + registry/example validation
-pnpm vnkc validate-sources       # validate registry/sources.yaml
-pnpm vnkc validate-record --all examples
-pnpm vnkc report-sources
-cd packages/sdk-python && uv sync && uv run pytest && uv run ruff check .
+uv sync --extra dev             # install the SDK + dev tools
+uv run ruff check . && uv run ruff format --check .
+uv run mypy src
+uv run pytest
+uv run python scripts/validate_registry.py
+uv run python scripts/validate_datasets.py
 ```
 
-Packages are deep modules — see [packages/README.md](./packages/README.md) before adding or importing one (entry points at package root; `lib/` and `tests/` are private; `schemas ← sdk ← cli` layering; no barrels).
+The SDK lives in `src/vnknowledge/` as deep modules: entry points at module root, helpers stay private, and `schemas/` remains the single source of truth (ADR-0002).
 
 ## Agent skills
 

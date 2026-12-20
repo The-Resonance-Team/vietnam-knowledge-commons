@@ -4,19 +4,22 @@ Thanks for helping build open knowledge infrastructure for Viet Nam. This file i
 
 ## Development setup
 
-Requirements: Node ≥ 22, pnpm 10, Python ≥ 3.12, [uv](https://docs.astral.sh/uv/).
+Requirements: Python ≥ 3.11 (3.13 is pinned in `.python-version`), [uv](https://docs.astral.sh/uv/). No Node toolchain is needed.
 
 ```bash
-pnpm install
-pnpm run check            # the full gate: format, types, module boundaries, tests, registry + example validation
-cd packages/sdk-python && uv sync && uv run pytest && uv run ruff check .
+uv sync --extra dev
+uv run ruff check . && uv run ruff format --check .   # lint + format
+uv run mypy src                                      # types
+uv run pytest                                        # tests
+uv run python scripts/validate_registry.py            # registry YAML against schemas/
+uv run python scripts/validate_datasets.py            # released datasets against schemas/
 ```
 
-Pre-commit hooks (Husky + lint-staged) run Prettier, typecheck, and tests on commit.
+There are no commit hooks beyond the git-lfs ones in `.husky/_`; run the gate above before pushing.
 
 ## Project conventions
 
-- **Packages are deep modules.** Read [packages/README.md](./packages/README.md) first: import only through a package's root entry points, never its `lib/` or another package's `tests/`. `pnpm run lint:boundaries` enforces this. Layering: `schemas ← sdk ← cli`.
+- **Modules are deep.** The SDK lives in `src/vnknowledge/`: import only through a module's public entry points, keep helpers private, and treat `schemas/` as the boundary contract (ADR-0002).
 - **JSON Schemas in `/schemas` are canonical** (ADR-0002). Change the schema, and both SDKs follow it — never fork the model per language.
 - **Vietnamese titles stay in Vietnamese.** English is additional metadata (`name_en`, `title_en`), never a replacement.
 - **Tests go through the public interface** of each package (see existing `tests/` folders).
@@ -29,12 +32,12 @@ Every source or record contribution **must** include:
 2. A registry entry in `registry/sources.yaml` for new sources, with `robots_txt.reviewed: true` (actually fetch the robots.txt) and a honest `license_status` — `reference-only` when in doubt.
 3. No personal data. No filled forms. No fabricated licenses, APIs, URLs, document numbers, or legal statuses.
 
-PRs adding sources or records are rejected if `pnpm vnkc validate-sources` or `pnpm vnkc validate-record --all examples` fails.
+PRs adding sources or records are rejected if `uv run python scripts/validate_registry.py` or `uv run python scripts/validate_datasets.py` fails.
 
 ## Workflow
 
 1. Open or pick an issue — labels follow `docs/agents/triage-labels.md` (`ready-for-agent` and `ready-for-human` are the grab-ables).
-2. Branch, commit (hooks run), push, PR. CI runs the same `pnpm run check` + the Python gate.
+2. Branch, commit, push, PR. CI runs lint, format check, mypy, pytest, plus registry/dataset validation.
 3. Architectural changes need an ADR in `docs/decisions/` (copy an existing ADR's shape).
 4. Legal/licensing uncertainty is not a blocker to discuss — mark it `unknown`/`reference-only` and link it in the PR; see [DATA_LICENSES.md](./DATA_LICENSES.md).
 

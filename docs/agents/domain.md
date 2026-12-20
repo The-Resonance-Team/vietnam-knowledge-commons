@@ -20,7 +20,9 @@ Single-context repo:
 │   ├── decisions/      ← ADRs (ADR-0001-*.md …)
 │   ├── research/       ← Phase 0 research outputs
 │   └── agents/         ← this directory
-└── packages/
+├── src/
+│   └── vnknowledge/    ← the SDK + CLI
+└── tests/
 ```
 
 ## Use the glossary's vocabulary
