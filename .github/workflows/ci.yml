@@ -7,15 +7,16 @@ on:
     types: [opened, synchronize, reopened, ready_for_review, converted_to_draft]
 
 concurrency:
-  group: ci-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
-permissions:
-  contents: read
-  pull-requests: read
+permissions: {}
 
 jobs:
   python:
+    permissions:
+      contents: read
+      pull-requests: read
     uses: The-Resonance-Team/.github/.github/workflows/ci-python.yml@v1
     with:
       install-command: uv sync --frozen --extra dev
@@ -29,9 +30,37 @@ jobs:
     if: ${{ github.event_name != 'pull_request' || github.event.pull_request.draft == false }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@v7.0.1
       - name: Scan registry/schemas for secrets + VN ID patterns
         run: |
-          ! grep -rInE '(api[_-]?key|secret|token|password|bearer)[[:space:]]*[:=][[:space:]]*[A-Za-z0-9_\-]{16,}' registry schemas
-          ! grep -rInE '\b[0-9]{12}\b' registry schemas  # CCCD pattern; legal doc numbers never match
+          if grep -rInE '(api[_-]?key|secret|token|password|bearer)[[:space:]]*[:=][[:space:]]*[A-Za-z0-9_\-]{16,}' registry schemas; then
+            echo "::error::Possible credential in registry/ or schemas/"
+            exit 1
+          fi
+          # CCCD pattern; legal document numbers never match.
+          if grep -rInE '\b[0-9]{12}\b' registry schemas; then
+            echo "::error::CCCD-like 12-digit identifier in registry/ or schemas/"
+            exit 1
+          fi
+
+  # Single required check: branch protection should require only this job.
+  ci-success:
+    if: always()
+    needs: [python, data-safety]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Assert no check failed
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+        run: |
+          echo "$RESULTS" | jq .
+          failed=$(echo "$RESULTS" | jq -r 'to_entries[] | select(.value.result == "failure" or .value.result == "cancelled") | .key' | paste -sd, -)
+          if [ -n "$failed" ]; then
+            echo "::error::Failed jobs: $failed"
+            exit 1
+          fi

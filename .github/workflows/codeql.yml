@@ -9,18 +9,19 @@ on:
   schedule:
     - cron: '23 4 * * 1'
 
-permissions:
-  contents: read
-  security-events: write
-  packages: read
-  actions: read
+permissions: {}
 
 concurrency:
-  group: codeql-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   analyze:
+    permissions:
+      contents: read
+      security-events: write
+      packages: read
+      actions: read
     uses: The-Resonance-Team/.github/.github/workflows/security-codeql.yml@v1
     with:
       languages: '["python"]'
