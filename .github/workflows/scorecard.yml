@@ -8,12 +8,17 @@ on:
     branches: [main]
   branch_protection_rule:
 
-permissions:
-  contents: read
-  security-events: write
-  id-token: write
-  actions: read
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   analysis:
+    permissions:
+      contents: read
+      security-events: write
+      id-token: write
+      actions: read
     uses: The-Resonance-Team/.github/.github/workflows/security-scorecard.yml@v1
